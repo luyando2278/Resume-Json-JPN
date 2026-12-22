@@ -2,7 +2,11 @@
 A VBA tool that imports JSON data into a Japanese résumé template based on a sample from Japan’s Ministry of Health, Labour and Welfare.<br>
 # 履歴書 JSON インポート
 
-厚生労働省が公開した履歴書サンプルをベースに、履歴書の各項目を JSON ファイルで個別に定義し、Excel の履歴書テンプレートへ取り込む VBA マクロです。
+厚生労働省が公開した履歴書サンプルをベースに、履歴書の各項目を JSON ファイルで個別に定義し、Excel の履歴書テンプレートへ取り込む VBA マクロです。<br />
+使っているサンプルファイル：<br>
+https://jsite.mhlw.go.jp/saitama-roudoukyoku/content/contents/000900320.xls<br>
+https://jsite.mhlw.go.jp/saitama-roudoukyoku/hourei_seido_tetsuzuki/shokugyou_taisaku/rirekisyo-yoshiki.html
+
 
 ## ファイル構成
 
