@@ -12,8 +12,6 @@ https://jsite.mhlw.go.jp/saitama-roudoukyoku/hourei_seido_tetsuzuki/shokugyou_ta
 
 | ファイル | 内容 |
 | --- | --- |
-| `R3_excel_rireisyo.xlsm` | VBA マクロを実行する Excel 履歴書テンプレート |
-| `R3_excel_rireisyo.xls` | Excel 履歴書テンプレート（マクロ非対応形式） |
 | `ImportRirekisho.bas` | JSON を読み込み、アクティブシートへ書き込む VBA モジュール |
 | `profile.json` | 本人情報、連絡先、志望動機・自己 PR、本人希望欄 |
 | `academic.json` | 学歴 |
@@ -24,8 +22,8 @@ JSON ファイルは UTF-8 で保存してください。サンプル JSON の�
 
 ## 使い方
 
-1. Excel のデスクトップ版で `R3_excel_rireisyo.xlsm` を開きます。
-2. 必要に応じてマクロを有効にします。別のブックで使う場合は、VBA エディター（`Alt` + `F11`）から `ImportRirekisho.bas` をインポートし、ブックを `.xlsm` 形式で保存します。
+1. Excel のデスクトップ版で厚労省版サンプルを開きます。
+2. VBA エディター（`Alt` + `F11`）から `ImportRirekisho.bas` をインポートし、ブックを `.xlsm` 形式で保存します。
 3. 4 つの JSON ファイル（`profile.json`、`academic.json`、`jobs.json`、`qualification.json`）を、マクロを実行する `.xlsm` ファイルと同じフォルダーに置きます。ファイル名は変更しないでください。
 4. 履歴書テンプレートのシートをアクティブにして、`Alt` + `F8` を押します。
 5. マクロ一覧から `ImportRirekishoJson` を選択して実行します。
