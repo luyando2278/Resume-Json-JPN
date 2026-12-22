@@ -8,9 +8,6 @@ Public Sub ImportRirekishoJson()
     Dim fields As Object
     Dim ws As Worksheet
     Dim previousScreenUpdating As Boolean
-    Dim i As Long
-    Dim rowNumber As Long
-    Dim prefix As String
 
     previousScreenUpdating = Application.ScreenUpdating
     On Error GoTo ImportFailed
@@ -29,18 +26,39 @@ Public Sub ImportRirekishoJson()
                   "The active sheet does not look like the resume template."
     End If
 
+    Set fields = LoadInputFields(folderPath)
+    ValidateInputKeys fields
+    ValidatePreferenceLines fields
+    ValidateAcademicJobCapacity fields
+
+    Application.ScreenUpdating = False
+    WriteProfileFields fields, ws
+    WriteAcademicAndJobs fields, ws
+    WriteQualifications fields, ws
+
+    Application.ScreenUpdating = previousScreenUpdating
+    MsgBox "Resume data imported.", vbInformation
+    Exit Sub
+
+ImportFailed:
+    Application.ScreenUpdating = previousScreenUpdating
+    MsgBox "Import failed: " & Err.Description, vbCritical
+End Sub
+
+Private Function LoadInputFields(ByVal folderPath As String) As Object
+    Dim fields As Object
+
     Set fields = CreateObject("Scripting.Dictionary")
     fields.CompareMode = vbTextCompare
     LoadAndMergeFile fields, folderPath, "profile.json"
     LoadAndMergeFile fields, folderPath, "academic.json"
     LoadAndMergeFile fields, folderPath, "jobs.json"
     LoadAndMergeFile fields, folderPath, "qualification.json"
-    ValidateInputKeys fields
-    ValidatePreferenceLines fields
-    ValidateAcademicJobCapacity fields
 
-    Application.ScreenUpdating = False
+    Set LoadInputFields = fields
+End Function
 
+Private Sub WriteProfileFields(ByVal fields As Object, ByVal ws As Worksheet)
     WriteMappedValue fields, ws, "application_date", "F3", True
     WriteMappedValue fields, ws, "name_kana", "D5"
     WriteMappedValue fields, ws, "name", "B7"
@@ -54,40 +72,43 @@ Public Sub ImportRirekishoJson()
     WriteMappedValue fields, ws, "contact_postal_and_street", "B20"
     WriteMappedValue fields, ws, "motivation_and_strengths", "L33"
     WritePreferenceLines fields, ws
+End Sub
 
-    WriteAcademicAndJobs fields, ws
+Private Sub WriteQualifications(ByVal fields As Object, ByVal ws As Worksheet)
+    Dim i As Long
+    Dim rowNumber As Long
+    Dim prefix As String
 
     For i = 1 To 14
-        Select Case i
-            Case 1: rowNumber = 4
-            Case 2: rowNumber = 6
-            Case 3: rowNumber = 8
-            Case 4: rowNumber = 9
-            Case 5: rowNumber = 10
-            Case 6: rowNumber = 12
-            Case 7: rowNumber = 14
-            Case 8: rowNumber = 16
-            Case 9: rowNumber = 18
-            Case 10: rowNumber = 21
-            Case 11: rowNumber = 22
-            Case 12: rowNumber = 25
-            Case 13: rowNumber = 27
-            Case 14: rowNumber = 29
-        End Select
+        rowNumber = QualificationRow(i)
         prefix = "qualification_" & Format$(i, "00")
         WriteMappedValue fields, ws, prefix & "_year", "L" & rowNumber
         WriteMappedValue fields, ws, prefix & "_month", "M" & rowNumber
         WriteMappedValue fields, ws, prefix & "_content", "N" & rowNumber
     Next i
-
-    Application.ScreenUpdating = previousScreenUpdating
-    MsgBox "Resume data imported.", vbInformation
-    Exit Sub
-
-ImportFailed:
-    Application.ScreenUpdating = previousScreenUpdating
-    MsgBox "Import failed: " & Err.Description, vbCritical
 End Sub
+
+Private Function QualificationRow(ByVal entryNumber As Long) As Long
+    Select Case entryNumber
+        Case 1: QualificationRow = 4
+        Case 2: QualificationRow = 6
+        Case 3: QualificationRow = 8
+        Case 4: QualificationRow = 9
+        Case 5: QualificationRow = 10
+        Case 6: QualificationRow = 12
+        Case 7: QualificationRow = 14
+        Case 8: QualificationRow = 16
+        Case 9: QualificationRow = 18
+        Case 10: QualificationRow = 21
+        Case 11: QualificationRow = 22
+        Case 12: QualificationRow = 25
+        Case 13: QualificationRow = 27
+        Case 14: QualificationRow = 29
+        Case Else
+            Err.Raise vbObjectError + 1044, "QualificationRow", _
+                      "Qualification entry is outside the available template rows."
+    End Select
+End Function
 
 Private Sub LoadAndMergeFile(ByVal fields As Object, ByVal folderPath As String, _
                              ByVal fileName As String)
@@ -96,15 +117,19 @@ Private Sub LoadAndMergeFile(ByVal fields As Object, ByVal folderPath As String,
 
     jsonText = ReadUtf8Text( _
         folderPath & Application.PathSeparator & fileName)
-    If StrComp(fileName, "academic.json", vbTextCompare) = 0 Then
-        Set parsedFields = ParseEntryArray(jsonText, "academic", 18)
-    ElseIf StrComp(fileName, "jobs.json", vbTextCompare) = 0 Then
-        Set parsedFields = ParseEntryArray(jsonText, "jobs", 18)
-    ElseIf StrComp(fileName, "qualification.json", vbTextCompare) = 0 Then
-        Set parsedFields = ParseEntryArray(jsonText, "qualification", 14)
-    Else
-        Set parsedFields = ParseFlatJsonObject(jsonText)
-    End If
+    Select Case LCase$(fileName)
+        Case "academic.json"
+            Set parsedFields = ParseEntryArray(jsonText, "academic", 18)
+        Case "jobs.json"
+            Set parsedFields = ParseEntryArray(jsonText, "jobs", 18)
+        Case "qualification.json"
+            Set parsedFields = ParseEntryArray(jsonText, "qualification", 14)
+        Case "profile.json"
+            Set parsedFields = ParseFlatJsonObject(jsonText)
+        Case Else
+            Err.Raise vbObjectError + 1045, "LoadAndMergeFile", _
+                      "Unsupported JSON file: " & fileName
+    End Select
     MergeFields fields, parsedFields
 End Sub
 
@@ -153,10 +178,7 @@ Private Sub WriteAcademicAndJobs(ByVal fields As Object, ByVal ws As Worksheet)
     jobsCount = GetEntryCount(fields, "jobs", 18)
 
     For slot = 1 To 10
-        GetHistoryCellColumns slot, yearColumn, monthColumn, contentColumn, rowNumber
-        ws.Range(yearColumn & rowNumber).Value2 = ""
-        ws.Range(monthColumn & rowNumber).Value2 = ""
-        ws.Range(contentColumn & rowNumber).Value2 = ""
+        ClearHistorySlot ws, slot
     Next slot
 
     For i = 1 To academicCount
@@ -182,6 +204,18 @@ Private Sub WriteAcademicAndJobs(ByVal fields As Object, ByVal ws As Worksheet)
         prefix = "jobs_" & Format$(i, "00")
         WriteEntryToHistorySlot fields, ws, prefix, slot
     Next i
+End Sub
+
+Private Sub ClearHistorySlot(ByVal ws As Worksheet, ByVal slot As Long)
+    Dim rowNumber As Long
+    Dim yearColumn As String
+    Dim monthColumn As String
+    Dim contentColumn As String
+
+    GetHistoryCellColumns slot, yearColumn, monthColumn, contentColumn, rowNumber
+    ws.Range(yearColumn & rowNumber).Value2 = ""
+    ws.Range(monthColumn & rowNumber).Value2 = ""
+    ws.Range(contentColumn & rowNumber).Value2 = ""
 End Sub
 
 Private Sub WriteEntryToHistorySlot(ByVal fields As Object, ByVal ws As Worksheet, _
